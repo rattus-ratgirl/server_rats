@@ -36,12 +36,12 @@ The domain layer MUST NOT depend on Discord types, database types, or command fr
 
 ### Purpose
 
-`Rat` represents a user’s active pet rat within a guild.
+`Rat` represents a user’s active pet rat. The same rat is shared across every guild in which the user interacts with
+Server Rats.
 
 ### Fields
 
 - `id`
-- `guild_id`
 - `owner_user_id`
 - `name`
 - `created_at`
@@ -53,7 +53,8 @@ The domain layer MUST NOT depend on Discord types, database types, or command fr
 
 - `name` MUST NOT be empty.
 - `owner_user_id` MUST identify the ownership scope.
-- A user MAY own one active rat.
+- A user MAY own one active rat across all guilds.
+- Guild membership MUST NOT be part of rat identity or ownership.
 - A rat MUST always have a valid genome.
 - A rat MUST always have a valid state.
 
@@ -62,6 +63,17 @@ The domain layer MUST NOT depend on Discord types, database types, or command fr
 - `Rat` MUST NOT store Discord message content.
 - `Rat` MUST NOT contain command handling logic.
 - `Rat` MUST NOT contain persistence mapping logic.
+
+## Persistence Metadata
+
+The persisted rat record MUST include the guild ID where the rat was created.
+
+The creation guild ID:
+
+- records provenance only;
+- MUST NOT be part of the `Rat` domain entity;
+- MUST NOT scope rat ownership;
+- MUST NOT prevent the owner from using the same rat in other guilds.
 
 ## Value Object: RatGenome
 
@@ -202,6 +214,7 @@ A new `Rat`.
 
 - Adoption MUST create a rat with valid identity, genome, state, and bond.
 - Adoption MUST NOT allow more than one active rat for the same user across all guilds.
+- Persistence MUST record the guild ID where adoption occurred as creation metadata.
 - Initial state SHOULD be safe, calm, and positive.
 
 ## Domain Operation: Apply Rat Action
@@ -253,7 +266,10 @@ A `Rat` has one `Bond`.
 
 A `RatState` has one `RatMood`.
 
-A user may own one active `Rat` across all guilds.
+A user may own one active `Rat`, shared across all guilds.
+
+The persisted rat record retains the guild ID where the rat was created, but that ID is not part of the domain entity
+or ownership scope.
 
 A `RatAction` may produce a state transition.
 
