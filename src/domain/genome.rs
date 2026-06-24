@@ -50,8 +50,8 @@ pub enum GeneValueError {
 
 #[cfg(test)]
 mod tests {
-    use super::RatGenome;
     use super::GeneValue;
+    use super::RatGenome;
 
     #[test]
     fn new_gene_value_with_valid_value() {
