@@ -23,6 +23,16 @@ impl RatGenome {
             mischief: GeneValue::new(mischief)?,
         })
     }
+
+    pub const fn balanced() -> Self {
+        Self {
+            cuddliness: GeneValue::NEUTRAL,
+            curiosity: GeneValue::NEUTRAL,
+            playfulness: GeneValue::NEUTRAL,
+            boldness: GeneValue::NEUTRAL,
+            mischief: GeneValue::NEUTRAL,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Copy, PartialEq)]
@@ -41,6 +51,8 @@ impl GeneValue {
     pub fn value(&self) -> f32 {
         self.value
     }
+
+    pub const NEUTRAL: Self = Self { value: 0.5 };
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,29 +63,82 @@ pub enum GeneValueError {
 #[cfg(test)]
 mod tests {
     use super::GeneValue;
+    use super::GeneValueError;
     use super::RatGenome;
 
     #[test]
-    fn new_gene_value_with_valid_value() {
-        let gene_value = GeneValue::new(0.5);
-        assert!(gene_value.is_ok());
+    fn gene_value_accepts_lower_bound() {
+        assert_eq!(GeneValue::new(0.0), Ok(GeneValue { value: 0.0 }));
     }
 
     #[test]
-    fn new_gene_value_with_invalid_value() {
-        let gene_value = GeneValue::new(-0.5);
-        assert!(gene_value.is_err());
+    fn gene_value_accepts_upper_bound() {
+        assert_eq!(GeneValue::new(1.0), Ok(GeneValue { value: 1.0 }));
     }
 
     #[test]
-    fn new_genome_with_valid_values() {
-        let genome = RatGenome::new(0.5, 0.5, 0.5, 0.5, 0.5);
-        assert!(genome.is_ok());
+    fn gene_value_accepts_midpoint() {
+        assert_eq!(GeneValue::new(0.5), Ok(GeneValue { value: 0.5 }));
     }
 
     #[test]
-    fn new_genome_with_invalid_values() {
-        let genome = RatGenome::new(-0.5, 0.5, 0.5, 0.5, 0.5);
-        assert!(genome.is_err());
+    fn gene_value_rejects_value_below_lower_bound() {
+        assert_eq!(GeneValue::new(-0.1), Err(GeneValueError::InvalidValue));
+    }
+
+    #[test]
+    fn gene_value_rejects_value_above_upper_bound() {
+        assert_eq!(GeneValue::new(1.1), Err(GeneValueError::InvalidValue));
+    }
+
+    #[test]
+    fn gene_value_rejects_nan() {
+        assert_eq!(GeneValue::new(f32::NAN), Err(GeneValueError::InvalidValue));
+    }
+
+    #[test]
+    fn gene_value_exposes_inner_value() {
+        let gene_value = GeneValue::new(0.75);
+
+        assert_eq!(gene_value.map(|value| value.value()), Ok(0.75));
+    }
+
+    #[test]
+    fn new_genome_preserves_values_in_the_correct_fields() {
+        let genome = RatGenome::new(0.1, 0.2, 0.3, 0.4, 0.5);
+
+        assert_eq!(
+            genome,
+            Ok(RatGenome {
+                cuddliness: GeneValue { value: 0.1 },
+                curiosity: GeneValue { value: 0.2 },
+                playfulness: GeneValue { value: 0.3 },
+                boldness: GeneValue { value: 0.4 },
+                mischief: GeneValue { value: 0.5 },
+            })
+        );
+    }
+
+    #[test]
+    fn new_genome_rejects_any_invalid_gene_value() {
+        assert!(RatGenome::new(-0.1, 0.5, 0.5, 0.5, 0.5).is_err());
+        assert!(RatGenome::new(0.5, -0.1, 0.5, 0.5, 0.5).is_err());
+        assert!(RatGenome::new(0.5, 0.5, -0.1, 0.5, 0.5).is_err());
+        assert!(RatGenome::new(0.5, 0.5, 0.5, -0.1, 0.5).is_err());
+        assert!(RatGenome::new(0.5, 0.5, 0.5, 0.5, -0.1).is_err());
+    }
+
+    #[test]
+    fn balanced_genome_uses_neutral_gene_values() {
+        assert_eq!(
+            RatGenome::balanced(),
+            RatGenome {
+                cuddliness: GeneValue::NEUTRAL,
+                curiosity: GeneValue::NEUTRAL,
+                playfulness: GeneValue::NEUTRAL,
+                boldness: GeneValue::NEUTRAL,
+                mischief: GeneValue::NEUTRAL,
+            }
+        );
     }
 }
